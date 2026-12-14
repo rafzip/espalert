@@ -10,8 +10,8 @@ import common as c
 
 #          state      button  led
 BUTTONS = {c.GREEN:  (6, 7),
-           c.YELLOW: (2, 3),
-           c.RED:    (22, 23)}
+           c.YELLOW: (3, 2),
+           c.RED:    (23, 22)}
 
 HEARTBEAT_MS = 1000
 

@@ -1,10 +1,9 @@
 # ESPalert - LED board (same file on all four boards).
-# GlowBit matrix on pin 1, local mute button on pin 2.
+# GlowBit matrix on pin 1.
 #
-#   green  -> one dim green pixel (idle)
+#   green  -> one dim green pixel (idle), or a slow rainbow if GREEN_RAINBOW
 #   yellow -> slow amber "breathing" across the whole matrix
 #   red    -> fast red rings pulsing outward from the centre
-#   muted  -> pattern hidden; dim state-coloured pixel + dim white mute pixel
 #   no signal from button board for LINK_TIMEOUT_MS -> blinking dim blue pixel
 
 import math
@@ -15,7 +14,6 @@ import common as c
 
 # --- Matrix setup -------------------------------------------------------
 LED_PIN = 1
-MUTE_PIN = 2
 WIDTH = 8
 HEIGHT = 8
 SERPENTINE = False     # set True if every other row runs backwards
@@ -24,14 +22,16 @@ BRIGHTNESS = 0.3       # cap for alert patterns (0-1); GlowBits are very bright
 DIM = 6                # 0-255 level for single indicator pixels
 FRAME_MS = 20
 
+GREEN_RAINBOW = True  # True: slow rainbow on green; False: one dim green pixel
+RAINBOW_BRIGHTNESS = 0.5  # 0-1, separate from BRIGHTNESS
+RAINBOW_PERIOD_MS = 8000
+
 YELLOW_PERIOD_MS = 2500
 RED_STEP_MS = 120
 
 LINK_TIMEOUT_MS = 5000
-AUTO_UNMUTE_ON_CHANGE = False  # True: a new state from the button board clears mute
 
 COLOURS = {c.GREEN: (0, 255, 0), c.YELLOW: (255, 150, 0), c.RED: (255, 0, 0)}
-MUTE_COLOUR = (255, 255, 255)
 LINK_COLOUR = (0, 0, 255)
 
 
@@ -42,12 +42,10 @@ def idx(x, y):
 
 
 STATUS_PX = idx(0, 0)
-MUTE_PX = idx(WIDTH - 1, 0)
 LINK_PX = idx(0, HEIGHT - 1)
 
 N = WIDTH * HEIGHT
 np = neopixel.NeoPixel(Pin(LED_PIN), N)
-mute_btn = c.Button(MUTE_PIN)
 
 # Ring number of each pixel (0 = centre) for the red pattern.
 cx, cy = (WIDTH - 1) / 2, (HEIGHT - 1) / 2
@@ -67,6 +65,29 @@ def dim(col):
     return (col[0] * DIM // 255, col[1] * DIM // 255, col[2] * DIM // 255)
 
 
+def wheel(h):
+    """Colour for hue h (0-255), scaled to RAINBOW_BRIGHTNESS."""
+    h &= 255
+    if h < 85:
+        col = (255 - h * 3, h * 3, 0)
+    elif h < 170:
+        h -= 85
+        col = (0, 255 - h * 3, h * 3)
+    else:
+        h -= 170
+        col = (h * 3, 0, 255 - h * 3)
+    return tuple(int(v * RAINBOW_BRIGHTNESS) for v in col)
+
+
+def draw_rainbow(t):
+    base = (t % RAINBOW_PERIOD_MS) * 256 // RAINBOW_PERIOD_MS
+    diagonals = WIDTH + HEIGHT - 1
+    shades = [wheel(base + d * 256 // diagonals) for d in range(diagonals)]
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
+            np[idx(x, y)] = shades[x + y]
+
+
 def draw_yellow(t):
     k = 0.15 + 0.85 * (0.5 - 0.5 * math.cos(2 * math.pi * (t % YELLOW_PERIOD_MS) / YELLOW_PERIOD_MS))
     np.fill(level(COLOURS[c.YELLOW], k))
@@ -82,16 +103,17 @@ def draw_red(t):
         np[i] = shades[RING[i]]
 
 
-def render(t, state, muted, linked):
+def render(t, state, linked):
     np.fill((0, 0, 0))
-    if state == c.GREEN or muted:
-        np[STATUS_PX] = dim(COLOURS[state])
+    if state == c.GREEN:
+        if GREEN_RAINBOW:
+            draw_rainbow(t)
+        else:
+            np[STATUS_PX] = dim(COLOURS[state])
     elif state == c.YELLOW:
         draw_yellow(t)
     else:
         draw_red(t)
-    if muted:
-        np[MUTE_PX] = dim(MUTE_COLOUR)
     if not linked and (t // 1000) & 1:
         np[LINK_PX] = dim(LINK_COLOUR)
     np.write()
@@ -101,7 +123,6 @@ e = c.espnow_init()
 button_mac = c.mac_bytes(c.BUTTON_MAC)
 
 state = c.GREEN
-muted = False
 last_rx = None
 print("led board ready")
 
@@ -122,13 +143,7 @@ while True:
         if new != state:
             print("state:", c.STATE_NAMES[new])
             state = new
-            if AUTO_UNMUTE_ON_CHANGE:
-                muted = False
-
-    if mute_btn.pressed():
-        muted = not muted
-        print("muted" if muted else "unmuted")
 
     linked = last_rx is not None and time.ticks_diff(now, last_rx) < LINK_TIMEOUT_MS
-    render(now, state, muted, linked)
+    render(now, state, linked)
     time.sleep_ms(FRAME_MS)
