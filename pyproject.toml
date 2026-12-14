@@ -4,7 +4,10 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.15"
-dependencies = []
+dependencies = [
+    "esptool>=5.7.0",
+    "mpremote>=1.29.0",
+]
 
 [project.scripts]
 espalert = "espalert:main"
