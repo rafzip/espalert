@@ -3,13 +3,16 @@
 ## CAD model:
 https://cad.onshape.com/documents/e141c098bee8f7dea0d351c4/w/8eb0ea86ec8f210aab70daca/e/af0ce89bb6bb624932ef9542. For best results, take the parts off the print bed while still hot.
 
-## Parts list
-For Both:
+## Parts List
+
+### For Both
 - [ESP32-C6 FireBeetle](https://core-electronics.com.au/firebeetle-2-esp32-c6-iot-development-board-supports-wi-fi-6-bluetooth-5-solar-powered.html)
-For LED Puck:
+
+### For LED Puck
 - [DC Barrel Jack](https://core-electronics.com.au/breadboard-friendly-2-1mm-dc-barrel-jack.html)
 - [8x8 GlowBit Matrix](https://core-electronics.com.au/glowbit-matrix-8x8.html)
-For Button Panel:
+
+### For Button Panel
 - [3x Illuminated Pushbutton](https://core-electronics.com.au/catalogsearch/result/?q=16mm%20Illuminated%20Pushbutton%20Momentary)
 
 ## Wiring
