@@ -1,52 +1,108 @@
-# ESPalert
+# espalert
 
-MicroPython alert system: one button board sets a green / yellow / red state,
-and four LED boards with GlowBit matrices show it. The boards talk over ESP-NOW,
-so no Wi-Fi network is needed.
+## CAD model:
+https://cad.onshape.com/documents/e141c098bee8f7dea0d351c4/w/8eb0ea86ec8f210aab70daca/e/af0ce89bb6bb624932ef9542. For best results, take the parts off the print bed while still hot.
 
-```
-firmware/
-  common.py        shared config (MACs, channel, debounced Button) -> every board
-  button/main.py   button board
-  led/main.py      LED boards (same file on all four)
-```
+## Parts list
+For Both:
+- [ESP32-C6 FireBeetle](https://core-electronics.com.au/firebeetle-2-esp32-c6-iot-development-board-supports-wi-fi-6-bluetooth-5-solar-powered.html)
+For LED Puck:
+- [DC Barrel Jack](https://core-electronics.com.au/breadboard-friendly-2-1mm-dc-barrel-jack.html)
+- [8x8 GlowBit Matrix](https://core-electronics.com.au/glowbit-matrix-8x8.html)
+For Button Panel:
+- [3x Illuminated Pushbutton](https://core-electronics.com.au/catalogsearch/result/?q=16mm%20Illuminated%20Pushbutton%20Momentary)
 
-## Behaviour
+## Wiring
 
-**Button board**: green (6 / LED 7), yellow (3 / LED 2), red (23 / LED 22).
-Only one is lit at a time. Pressing yellow or red selects it, and pressing the
-lit yellow or red again goes back to green. The state is sent on every change
-and repeated every second.
+### Diagram
 
-**LED boards**: GlowBit matrix on pin 1.
+![Wiring Diagram](wiring.png)
 
-| State          | Matrix                                            |
-|----------------|---------------------------------------------------|
-| green          | one dim green pixel (top-left), or a slow rainbow if `GREEN_RAINBOW = True` |
-| yellow         | whole matrix slowly breathes amber                |
-| red            | fast red rings pulse out from the centre          |
-| no signal (5 s)| dim blue pixel blinks (bottom-left)               |
+### Reference image
 
-Buttons are wired between the GPIO and GND; the internal pull-ups are used.
+![Wiring Image](wiring.jpg)
 
-## Flashing
+## Installing to an ESP32
+
+### 1. Install uv
+
+Follow the [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/),
+then restart your terminal.
+
+> **Windows:** you may also need the USB serial driver for your board (CP210x or
+> CH340) if it does not show up as a COM port in Device Manager.
+
+### 2. Clone the repo
 
 ```sh
-uv run espalert --button --port COM5
-uv run espalert --led --port COM6
+git clone https://github.com/rafzip/espalert
+cd espalert
 ```
 
-Each subfolder of `firmware/` that has a `main.py` gets a flag with the folder's
-name. The script copies the shared `.py` files at the top of `firmware/` and the
-`.py` files in that folder, then resets the board. Leave out `--port` to let
-mpremote find the board, and add `--no-reset` to skip the reset. Run the LED
-command once for each LED board.
+### 3. Install Python dependencies
 
-## Tuning (`firmware/led/main.py`)
+```sh
+uv sync
+```
 
-- `WIDTH` / `HEIGHT`: matrix size (default 8x8).
-- `SERPENTINE`: set it if odd rows appear mirrored.
-- `BRIGHTNESS`: cap for alert patterns. `DIM`: level for the indicator pixels.
-- `GREEN_RAINBOW`: `True` for a rainbow on green, `False` for the single dim pixel.
-  `RAINBOW_BRIGHTNESS` and `RAINBOW_PERIOD_MS` adjust it.
-- `YELLOW_PERIOD_MS` and `RED_STEP_MS`: pattern speed.
+### 4. Flash MicroPython
+
+Download the MicroPython firmware from
+[micropython.org](https://micropython.org/resources/firmware/ESP32_GENERIC_C6-20260824-v1.29.0.bin),
+then erase the ESP:
+
+```sh
+uv run esptool erase_flash
+```
+
+Install the firmware.
+
+macOS/Linux:
+
+```sh
+uv run esptool --baud 460800 write_flash 0 ~/Downloads/ESP32_GENERIC_C6-20260824-v1.29.0.bin
+```
+
+Windows (PowerShell):
+
+```powershell
+uv run esptool --baud 460800 write_flash 0 "$env:USERPROFILE\Downloads\ESP32_GENERIC_C6-20260824-v1.29.0.bin"
+```
+
+### 5. Register the ESP's MAC address
+
+Find the MAC of the new ESP:
+
+```sh
+uv run mpremote exec "import network, ubinascii; wlan = network.WLAN(network.STA_IF); wlan.active(True); print(ubinascii.hexlify(wlan.config('mac'), ':').decode())"
+```
+
+Add the MAC to `firmware/common.py` under `LED_MACS`.
+
+### 6. Flash espalert
+
+Make sure only one ESP is plugged in so automatic port discovery works.
+
+```sh
+uv run espalert --button
+```
+or
+```sh
+uv run espalert --led
+```
+
+
+### Specifying the port
+
+If auto-discovery fails, pass the port explicitly:
+
+- **Windows:** `--port COM5` (check Device Manager under "Ports (COM & LPT)")
+- **Linux:** `--port /dev/ttyUSB0`
+- **macOS:** `--port /dev/cu.usbmodem101`
+
+`esptool` and `mpremote` take a port the same way:
+
+```sh
+uv run esptool --port COM5 ...
+uv run mpremote connect COM5 exec ...
+```

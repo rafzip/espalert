@@ -12,10 +12,8 @@ MAGIC = b"EA"        # prefix so stray ESP-NOW packets are ignored
 
 BUTTON_MAC = "cc:8d:a2:fa:a0:28"
 LED_MACS = (
-    "cc:8d:a2:f9:80:34",  # led 1
-    "14:c1:9f:ee:8b:e0",  # led 2
-    "7c:0c:5f:dc:89:78",  # led 3
-    "90:64:9b:a9:b5:10",  # led 4
+    "cc:8d:a2:f9:80:34",
+    "14:c1:9f:ee:8b:e0",
 )
 
 # --- States -------------------------------------------------------------

@@ -12,18 +12,17 @@ import neopixel
 from machine import Pin
 import common as c
 
-# --- Matrix setup -------------------------------------------------------
+# Matrix setup
 LED_PIN = 1
 WIDTH = 8
 HEIGHT = 8
-SERPENTINE = False     # set True if every other row runs backwards
 
-BRIGHTNESS = 0.3       # cap for alert patterns (0-1); GlowBits are very bright
+BRIGHTNESS = 0.3    # cap for alert patterns (0-1), GlowBits are very bright
 DIM = 6                # 0-255 level for single indicator pixels
 FRAME_MS = 20
 
-GREEN_RAINBOW = True  # True: slow rainbow on green; False: one dim green pixel
-RAINBOW_BRIGHTNESS = 0.5  # 0-1, separate from BRIGHTNESS
+GREEN_RAINBOW = True
+RAINBOW_BRIGHTNESS = 1 # 0-1, separate from BRIGHTNESS
 RAINBOW_PERIOD_MS = 8000
 
 YELLOW_PERIOD_MS = 2500
@@ -36,8 +35,6 @@ LINK_COLOUR = (0, 0, 255)
 
 
 def idx(x, y):
-    if SERPENTINE and y & 1:
-        x = WIDTH - 1 - x
     return y * WIDTH + x
 
 
